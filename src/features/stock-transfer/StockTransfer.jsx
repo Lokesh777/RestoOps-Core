@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef } from 'react';
 import styled, { keyframes } from 'styled-components';
 import { locations, getRawMaterial } from '../../data/stockData';
 import { rawMaterials } from '../../data/bomData';
@@ -299,6 +299,7 @@ export default function StockTransfer() {
   const [itemId, setItemId] = useState('');
   const [quantity, setQuantity] = useState('');
   const [inFlight, setInFlight] = useState(false);
+  const submittingRef = useRef(false);
 
   const sourceQty = useMemo(() => {
     if (!fromId || !itemId) return 0;
@@ -311,12 +312,14 @@ export default function StockTransfer() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!canSubmit) return;
+    if (!canSubmit || submittingRef.current) return;
 
+    submittingRef.current = true;
     setInFlight(true);
     try {
       await initiateTransfer(fromId, toId, itemId, requestedQty);
     } finally {
+      submittingRef.current = false;
       setInFlight(false);
       setQuantity('');
     }
@@ -458,6 +461,9 @@ export default function StockTransfer() {
               </EntryDetail>
               {entry.status === 'failed' && (
                 <EntryError>{entry.errorMessage}</EntryError>
+              )}
+              {entry.status === 'queued' && entry.errorMessage && (
+                <EntryError>{entry.errorMessage} — will retry when Online</EntryError>
               )}
               <EntryTime>{formatTime(entry.timestamp)}</EntryTime>
             </LedgerEntry>

@@ -89,6 +89,12 @@ const useStockStore = create((set, get) => ({
           },
         });
 
+        const alreadyHydrated = get().ledger.some((e) => e.queueId === queueId);
+        if (alreadyHydrated) {
+          await useAppStore.getState().refreshQueueCount();
+          return;
+        }
+
         set({
           stockByLocation: optimisticStock,
           ledger: [...get().ledger, { ...baseEntry, status: 'queued', queueId }],
@@ -194,7 +200,18 @@ const useStockStore = create((set, get) => ({
     set((state) => ({
       ledger: state.ledger.map((entry) =>
         entry.queueId === queueId || entry.id === queueId
-          ? { ...entry, status: 'confirmed' }
+          ? { ...entry, status: 'confirmed', errorMessage: null }
+          : entry
+      ),
+    }));
+  },
+
+  /** Keep the same ledger row queued after a transient sync error (no rollback, no duplicate). */
+  markQueuedTransferError: (queueId, errorMessage) => {
+    set((state) => ({
+      ledger: state.ledger.map((entry) =>
+        entry.queueId === queueId || entry.id === queueId
+          ? { ...entry, status: 'queued', errorMessage }
           : entry
       ),
     }));

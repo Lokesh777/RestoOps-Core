@@ -45,13 +45,19 @@ export async function getAllQueued() {
   return all.sort((a, b) => a.timestamp - b.timestamp);
 }
 
+function isRetryableFailed(item) {
+  if (item.status !== 'failed') return false;
+  return item.errorType === 'NETWORK_ERROR' || /network error/i.test(item.errorMessage || '');
+}
+
 /**
- * Items waiting to be synced (queued only). Oldest first.
- * Failed items are left in the store for debugging and are not retried automatically.
+ * Items waiting to be synced. Oldest first.
+ * Transient network failures stay retryable so a later Online toggle
+ * updates the SAME ledger row instead of creating a duplicate transfer.
  */
 export async function getPendingQueued() {
   const all = await getAllQueued();
-  return all.filter((item) => item.status === 'queued');
+  return all.filter((item) => item.status === 'queued' || isRetryableFailed(item));
 }
 
 /**
@@ -75,7 +81,7 @@ export async function claimQueueItem(id) {
   const tx = db.transaction(STORE_NAME, 'readwrite');
   const store = tx.objectStore(STORE_NAME);
   const item = await store.get(id);
-  if (!item || item.status !== 'queued') {
+  if (!item || (item.status !== 'queued' && !isRetryableFailed(item))) {
     await tx.done;
     return null;
   }
@@ -115,5 +121,7 @@ export async function removeFromQueue(id) {
 export async function getQueueCount() {
   const db = await dbPromise;
   const all = await db.getAll(STORE_NAME);
-  return all.filter((item) => item.status === 'queued' || item.status === 'syncing').length;
+  return all.filter((item) =>
+    item.status === 'queued' || item.status === 'syncing' || isRetryableFailed(item)
+  ).length;
 }

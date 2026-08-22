@@ -101,7 +101,25 @@ export function reconcileQueue() {
         synced += 1;
       } catch (err) {
         const message = err?.message || 'Sync failed';
-        await updateQueueItemStatus(claimed.id, 'failed', { errorMessage: message });
+        const isNetwork =
+          err?.errorType === 'NETWORK_ERROR' || /network error/i.test(message);
+
+        if (claimed.type === 'stock_transfer' && isNetwork) {
+          // Transient failure: same queue row stays retryable. Do not rollback
+          // or append a second ledger entry — the next Online toggle retries it.
+          await updateQueueItemStatus(claimed.id, 'queued', {
+            errorMessage: message,
+            errorType: 'NETWORK_ERROR',
+          });
+          useStockStore.getState().markQueuedTransferError(claimed.id, message);
+          failed += 1;
+          continue;
+        }
+
+        await updateQueueItemStatus(claimed.id, 'failed', {
+          errorMessage: message,
+          errorType: err?.errorType,
+        });
         if (claimed.type === 'stock_transfer') {
           useStockStore.getState().failQueuedTransfer(claimed.id, message);
         }
