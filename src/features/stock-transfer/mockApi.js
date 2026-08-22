@@ -1,5 +1,12 @@
 let transferCounter = 0;
 
+function makeError(errorType, message) {
+  const err = new Error(message);
+  err.errorType = errorType;
+  err.success = false;
+  return err;
+}
+
 /**
  * Simulate a backend stock-transfer call.
  *
@@ -18,21 +25,19 @@ export function transferStock({ fromLocationId: _from, toLocationId: _to, itemId
     setTimeout(() => {
       // Deterministic: insufficient stock if quantity exceeds what the source actually holds
       if (quantity > currentSourceQuantity) {
-        reject({
-          success: false,
-          errorType: 'INSUFFICIENT_STOCK',
-          message: `Insufficient stock: requested ${quantity} but only ${currentSourceQuantity} available.`,
-        });
+        reject(makeError(
+          'INSUFFICIENT_STOCK',
+          `Insufficient stock: requested ${quantity} but only ${currentSourceQuantity} available.`,
+        ));
         return;
       }
 
       // Random: ~20% network-style failure
       if (Math.random() < 0.2) {
-        reject({
-          success: false,
-          errorType: 'NETWORK_ERROR',
-          message: 'Network error: transfer could not be confirmed by the server.',
-        });
+        reject(makeError(
+          'NETWORK_ERROR',
+          'Network error: transfer could not be confirmed by the server.',
+        ));
         return;
       }
 

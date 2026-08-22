@@ -224,6 +224,11 @@ const StatusBadge = styled.span`
   justify-content: center;
 `;
 
+const QueuedBadge = styled(StatusBadge)`
+  background: ${({ theme }) => theme.colors.warning}33;
+  color: ${({ theme }) => theme.colors.warning};
+`;
+
 const PendingBadge = styled(StatusBadge)`
   background: ${({ theme }) => theme.colors.neutral[200]};
   color: ${({ theme }) => theme.colors.textSecondary};
@@ -309,9 +314,12 @@ export default function StockTransfer() {
     if (!canSubmit) return;
 
     setInFlight(true);
-    await initiateTransfer(fromId, toId, itemId, requestedQty);
-    setInFlight(false);
-    setQuantity('');
+    try {
+      await initiateTransfer(fromId, toId, itemId, requestedQty);
+    } finally {
+      setInFlight(false);
+      setQuantity('');
+    }
   };
 
   const formatTime = (ts) => {
@@ -433,6 +441,9 @@ export default function StockTransfer() {
 
           return (
             <LedgerEntry key={entry.id}>
+              {entry.status === 'queued' && (
+                <QueuedBadge>Queued</QueuedBadge>
+              )}
               {entry.status === 'pending' && (
                 <PendingBadge><SpinnerIcon /> Pending</PendingBadge>
               )}

@@ -7,7 +7,7 @@ function slotKey(day, shift, station) {
   return `${day}-${shift}-${station}`;
 }
 
-const useRosterStore = create((set) => ({
+const useRosterStore = create((set, get) => ({
   /**
    * Assignments keyed by "day-shift-station" => string[] of staff ids.
    * Starts empty — all staff begin in the unassigned pool.
@@ -124,7 +124,43 @@ const useRosterStore = create((set) => ({
     }
   },
 
-  /** Clear the queued-move badge for a specific staff member (called after sync) */
+  /** Replay a queued assignment after refresh without writing to IndexedDB again. */
+  hydrateQueuedAssignment: (payload) => {
+    const { staffId, toDay, toShift, toStation } = payload || {};
+    if (!staffId || !toDay || !toShift || !toStation) return;
+
+    const alreadyQueued = get().queuedMoves[staffId];
+    const slot = slotKey(toDay, toShift, toStation);
+    const alreadyInSlot = (get().assignments[slot] ?? []).includes(staffId);
+    if (alreadyQueued && alreadyInSlot) return;
+
+    set((state) => {
+      const key = slotKey(toDay, toShift, toStation);
+      const updated = { ...state.assignments };
+      for (const [k, ids] of Object.entries(updated)) {
+        if (ids.includes(staffId)) {
+          updated[k] = ids.filter((id) => id !== staffId);
+        }
+      }
+      updated[key] = [...(updated[key] ?? []), staffId];
+
+      return {
+        assignments: updated,
+        queuedMoves: {
+          ...state.queuedMoves,
+          [staffId]: {
+            fromDay: payload.fromDay,
+            fromShift: payload.fromShift,
+            fromStation: payload.fromStation,
+            toDay,
+            toShift,
+            toStation,
+            timestamp: Date.now(),
+          },
+        },
+      };
+    });
+  },
   clearQueuedMove: (staffId) =>
     set((state) => {
       const queuedMoves = { ...state.queuedMoves };

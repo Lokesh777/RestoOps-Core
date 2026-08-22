@@ -36,13 +36,53 @@ export async function addToQueue(action) {
 }
 
 /**
- * Get all queued items sorted by timestamp ascending (oldest first).
+ * Get all items in the store, sorted by timestamp ascending (oldest first).
  * @returns {Promise<Array>}
  */
 export async function getAllQueued() {
   const db = await dbPromise;
   const all = await db.getAll(STORE_NAME);
   return all.sort((a, b) => a.timestamp - b.timestamp);
+}
+
+/**
+ * Items waiting to be synced (queued only). Oldest first.
+ * Failed items are left in the store for debugging and are not retried automatically.
+ */
+export async function getPendingQueued() {
+  const all = await getAllQueued();
+  return all.filter((item) => item.status === 'queued');
+}
+
+/**
+ * Crash recovery: items left in 'syncing' after a refresh must be retryable.
+ */
+export async function resetStuckSyncingToQueued() {
+  const all = await getAllQueued();
+  for (const item of all) {
+    if (item.status === 'syncing') {
+      await updateQueueItemStatus(item.id, 'queued');
+    }
+  }
+}
+
+/**
+ * Atomically claim an item for sync. Returns the item if it was still 'queued',
+ * otherwise null (already claimed / processed by another run).
+ */
+export async function claimQueueItem(id) {
+  const db = await dbPromise;
+  const tx = db.transaction(STORE_NAME, 'readwrite');
+  const store = tx.objectStore(STORE_NAME);
+  const item = await store.get(id);
+  if (!item || item.status !== 'queued') {
+    await tx.done;
+    return null;
+  }
+  const claimed = { ...item, status: 'syncing' };
+  await store.put(claimed);
+  await tx.done;
+  return claimed;
 }
 
 /**

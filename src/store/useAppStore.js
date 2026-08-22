@@ -1,9 +1,27 @@
 import { create } from 'zustand';
 import { getQueueCount } from '../lib/db';
 
+const OFFLINE_KEY = 'restoops-offline';
+
+function readOfflineFlag() {
+  try {
+    return window.localStorage.getItem(OFFLINE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeOfflineFlag(value) {
+  try {
+    window.localStorage.setItem(OFFLINE_KEY, value ? '1' : '0');
+  } catch {
+    /* ignore quota / private-mode failures */
+  }
+}
+
 const useAppStore = create((set) => ({
-  /** When true, actions queue locally instead of calling APIs */
-  isOffline: false,
+  /** When true, actions queue locally instead of calling APIs. Persisted so a refresh stays offline. */
+  isOffline: readOfflineFlag(),
 
   /** Number of items pending sync in IndexedDB */
   queuedCount: 0,
@@ -14,7 +32,11 @@ const useAppStore = create((set) => ({
   /** Logged-in user: { id, name, role, locationId } or null */
   currentUser: null,
 
-  toggleOffline: () => set((s) => ({ isOffline: !s.isOffline })),
+  toggleOffline: () => set((s) => {
+    const isOffline = !s.isOffline;
+    writeOfflineFlag(isOffline);
+    return { isOffline };
+  }),
 
   setActiveModule: (mod) => set({ activeModule: mod }),
 

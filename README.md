@@ -130,7 +130,7 @@ src/
 
 ```bash
 # Clone the repository
-git clone <repo-url>
+git clone https://github.com/Lokesh777/RestoOps-Core.git
 cd RestoOps-Core
 
 # Install dependencies
@@ -164,7 +164,7 @@ npm run lint
 - No real authentication or authorization — UI-level role simulation only
 - No automated tests (would add Vitest + React Testing Library)
 - Offline queue uses last-write-wins with no conflict resolution
-- Data resets on page refresh (no persistent backend)
+- In-memory stock/roster resets on a full reload, then is rebuilt from any still-queued IndexedDB actions (offline flag is kept in localStorage so a refresh stays Offline until you toggle Online to sync)
 - No real-time multi-user collaboration
 - No TypeScript — runtime checks via PropTypes and JSDoc only
 

@@ -54,7 +54,7 @@ function resolveIngredients(ingredients, parentQuantity, parentYield, visited) {
       nextVisited.add(ingredient.itemId);
       const resolved = resolveIngredients(
         sr.ingredients,
-        ingredient.quantity,
+        ingredient.quantity * scale,
         sr.yieldQuantity,
         nextVisited
       );
@@ -191,7 +191,9 @@ export function calculateBOM(menuItem, targetBatchSize) {
   const flatItems = resolveIngredients(menuItem.ingredients, batch, menuItem.baseBatchSize, visited);
   const lineItems = aggregateLineItems(flatItems);
   const grandTotalCost = round(lineItems.reduce((sum, item) => sum + item.totalCost, 0));
-  const foodCostPercentage = round((grandTotalCost / menuItem.sellingPrice) * 100);
+  // sellingPrice is per kg of finished dish; scale revenue with the batch.
+  const revenue = menuItem.sellingPrice * batch;
+  const foodCostPercentage = revenue > 0 ? round((grandTotalCost / revenue) * 100) : 0;
 
   const treeChildren = buildBOMTree(menuItem.ingredients, batch, menuItem.baseBatchSize, new Set());
   const tree = {

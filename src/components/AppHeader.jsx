@@ -5,9 +5,9 @@ import useAppStore from '../store/useAppStore';
 /* ─── Styled Components ─── */
 
 const Header = styled.header`
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
   padding: ${({ theme }) => theme.spacing.sm} ${({ theme }) => theme.spacing.lg};
   background: ${({ theme }) => theme.colors.neutral[900]};
   color: ${({ theme }) => theme.colors.neutral[100]};
@@ -17,20 +17,12 @@ const Header = styled.header`
   z-index: 100;
 
   @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
-    padding: ${({ theme }) => theme.spacing.sm};
+    display: flex;
     flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    padding: ${({ theme }) => theme.spacing.sm};
     gap: ${({ theme }) => theme.spacing.xs};
-  }
-`;
-
-const HeaderTop = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-
-  @media (min-width: ${({ theme }) => theme.breakpoints.mobile}) {
-    display: contents;
   }
 `;
 
@@ -38,20 +30,26 @@ const AppTitle = styled.h1`
   font-size: ${({ theme }) => theme.fontSizes.lg};
   font-weight: 600;
   letter-spacing: 0.5px;
+  justify-self: start;
+  margin: 0;
 
   @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
     font-size: ${({ theme }) => theme.fontSizes.base};
+    order: 1;
+    flex: 1;
   }
 `;
 
 const Nav = styled.nav`
   display: flex;
   gap: ${({ theme }) => theme.spacing.xs};
+  justify-self: center;
 
   @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
     display: ${({ $open }) => ($open ? 'flex' : 'none')};
     flex-direction: column;
     width: 100%;
+    order: 3;
     padding-top: ${({ theme }) => theme.spacing.xs};
     border-top: 1px solid ${({ theme }) => theme.colors.neutral[700]};
   }
@@ -70,7 +68,7 @@ const NavTab = styled.button`
   font-weight: 500;
   cursor: pointer;
   transition: all 120ms;
-  text-align: left;
+  text-align: center;
 
   @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
     padding: ${({ theme }) => theme.spacing.sm} ${({ theme }) => theme.spacing.md};
@@ -79,6 +77,7 @@ const NavTab = styled.button`
     border-right: none;
     border-top: none;
     border-bottom: 1px solid ${({ theme }) => theme.colors.neutral[700]};
+    text-align: left;
   }
 
   &:hover {
@@ -92,9 +91,11 @@ const NavTab = styled.button`
 const RightGroup = styled.div`
   display: flex;
   align-items: center;
+  justify-self: end;
   gap: ${({ theme }) => theme.spacing.md};
 
   @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
+    order: 2;
     gap: ${({ theme }) => theme.spacing.sm};
   }
 `;
@@ -169,13 +170,39 @@ const ToggleKnob = styled.div`
   }
 `;
 
+const ProfileBtn = styled.div`
+  display: flex;
+  align-items: center;
+  gap: ${({ theme }) => theme.spacing.sm};
+`;
+
+const Avatar = styled.span`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: ${({ theme }) => theme.colors.primary};
+  color: #fff;
+  font-size: ${({ theme }) => theme.fontSizes.xs};
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  flex-shrink: 0;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
+    width: 28px;
+    height: 28px;
+  }
+`;
+
 const UserInfo = styled.span`
   font-size: ${({ theme }) => theme.fontSizes.sm};
   color: ${({ theme }) => theme.colors.neutral[300]};
+  white-space: nowrap;
 
-  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
-    font-size: ${({ theme }) => theme.fontSizes.xs};
-    display: ${({ $hide }) => ($hide ? 'none' : 'inline')};
+  @media (max-width: ${({ theme }) => theme.breakpoints.tablet}) {
+    display: none;
   }
 `;
 
@@ -203,6 +230,13 @@ const ALL_MODULES = [
   { id: 'stock', label: 'Stock Transfer', minRole: null },
 ];
 
+function getInitials(name) {
+  if (!name) return '?';
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+
 export default function AppHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
   const isOffline = useAppStore((s) => s.isOffline);
@@ -224,27 +258,7 @@ export default function AppHeader() {
 
   return (
     <Header>
-      <HeaderTop>
-        <AppTitle>RestoOps Core</AppTitle>
-        <RightGroup>
-          {queuedCount > 0 && <QueueBadge>{queuedCount} queued</QueueBadge>}
-          <ToggleLabel onClick={toggleOffline}>
-            <ToggleTrack $on={isOffline}>
-              <ToggleKnob $on={isOffline} />
-            </ToggleTrack>
-            {isOffline ? 'Offline' : 'Online'}
-          </ToggleLabel>
-          {currentUser && (
-            <>
-              <UserInfo $hide>{currentUser.name} ({currentUser.role})</UserInfo>
-              <LogoutBtn onClick={logout}>Logout</LogoutBtn>
-            </>
-          )}
-          <HamburgerBtn onClick={() => setMenuOpen((o) => !o)}>
-            {menuOpen ? '\u2715' : '\u2630'}
-          </HamburgerBtn>
-        </RightGroup>
-      </HeaderTop>
+      <AppTitle>RestoOps Core</AppTitle>
 
       <Nav $open={menuOpen}>
         {modules.map((mod) => (
@@ -257,6 +271,28 @@ export default function AppHeader() {
           </NavTab>
         ))}
       </Nav>
+
+      <RightGroup>
+        {queuedCount > 0 && <QueueBadge>{queuedCount} queued</QueueBadge>}
+        <ToggleLabel onClick={toggleOffline}>
+          <ToggleTrack $on={isOffline}>
+            <ToggleKnob $on={isOffline} />
+          </ToggleTrack>
+          {isOffline ? 'Offline' : 'Online'}
+        </ToggleLabel>
+        {currentUser && (
+          <>
+            <LogoutBtn onClick={logout}>Logout</LogoutBtn>
+            <ProfileBtn title={`${currentUser.name} (${currentUser.role})`}>
+              <Avatar>{getInitials(currentUser.name)}</Avatar>
+              <UserInfo>{currentUser.name}</UserInfo>
+            </ProfileBtn>
+          </>
+        )}
+        <HamburgerBtn onClick={() => setMenuOpen((o) => !o)}>
+          {menuOpen ? '\u2715' : '\u2630'}
+        </HamburgerBtn>
+      </RightGroup>
     </Header>
   );
 }
