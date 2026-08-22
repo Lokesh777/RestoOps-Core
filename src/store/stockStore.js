@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import { initialStock } from '../data/stockData';
 import { transferStock } from '../features/stock-transfer/mockApi';
+import { addToQueue } from '../lib/db';
+import useAppStore from './useAppStore';
 
 /** Deep-clone a plain object (stock snapshot) */
 function cloneStock(stock) {
@@ -23,7 +25,7 @@ const useStockStore = create((set, get) => ({
   /**
    * Initiate an optimistic stock transfer.
    *
-   * Flow:
+   * Online flow:
    *   1. Snapshot current stock for rollback
    *   2. IMMEDIATELY deduct from source, add to destination (optimistic)
    *   3. Append a 'pending' ledger entry
@@ -32,11 +34,16 @@ const useStockStore = create((set, get) => ({
    *   6. On failure → RESTORE stock to the pre-transfer snapshot,
    *      mark ledger entry 'failed' with the error message
    *
-   * The rollback is critical: users see instant feedback (step 2), but if the
-   * backend rejects the transfer the UI snaps back to the correct state.
+   * Offline flow:
+   *   1. Snapshot current stock for rollback
+   *   2. IMMEDIATELY deduct from source, add to destination (optimistic)
+   *   3. Append a 'queued' ledger entry
+   *   4. Write the action to IndexedDB via addToQueue
+   *   5. Refresh the queue count badge
    */
   initiateTransfer: async (fromLocationId, toLocationId, itemId, quantity) => {
     const { stockByLocation } = get();
+    const isOffline = useAppStore.getState().isOffline;
 
     // ── 1. Snapshot for rollback ──
     const previousStock = cloneStock(stockByLocation);
@@ -51,24 +58,34 @@ const useStockStore = create((set, get) => ({
     ledgerCounter += 1;
     const ledgerId = `LEDGER-${String(ledgerCounter).padStart(4, '0')}`;
 
-    // ── 3. Append pending ledger entry ──
-    const pendingEntry = {
+    // ── 3. Append ledger entry (status differs for offline) ──
+    const ledgerEntry = {
       id: ledgerId,
       fromLocationId,
       toLocationId,
       itemId,
       quantity,
-      status: 'pending',
+      status: isOffline ? 'queued' : 'pending',
       errorMessage: null,
       timestamp: Date.now(),
     };
 
     set({
       stockByLocation: optimisticStock,
-      ledger: [...get().ledger, pendingEntry],
+      ledger: [...get().ledger, ledgerEntry],
     });
 
-    // ── 4. Call backend ──
+    // ── 4a. OFFLINE: queue the action, don't call API ──
+    if (isOffline) {
+      await addToQueue({
+        type: 'stock_transfer',
+        payload: { fromLocationId, toLocationId, itemId, quantity },
+      });
+      useAppStore.getState().refreshQueueCount();
+      return;
+    }
+
+    // ── 4b. ONLINE: call backend as before ──
     const currentSourceQty = previousStock[fromLocationId][itemId] ?? 0;
 
     try {

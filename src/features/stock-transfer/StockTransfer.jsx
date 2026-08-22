@@ -3,6 +3,7 @@ import styled, { keyframes } from 'styled-components';
 import { locations, getRawMaterial } from '../../data/stockData';
 import { rawMaterials } from '../../data/bomData';
 import useStockStore from '../../store/stockStore';
+import useAppStore from '../../store/useAppStore';
 
 /* ─── Animations ─── */
 
@@ -244,6 +245,15 @@ export default function StockTransfer() {
   const stockByLocation = useStockStore((s) => s.stockByLocation);
   const ledger = useStockStore((s) => s.ledger);
   const initiateTransfer = useStockStore((s) => s.initiateTransfer);
+  const currentUser = useAppStore((s) => s.currentUser);
+
+  const isManager = currentUser?.role === 'manager';
+
+  /** Outlet staff can only transfer FROM their own location */
+  const sourceLocations = useMemo(
+    () => isManager ? locations : locations.filter((l) => l.id === currentUser?.locationId),
+    [isManager, currentUser?.locationId]
+  );
 
   const [fromId, setFromId] = useState('');
   const [toId, setToId] = useState('');
@@ -291,7 +301,7 @@ export default function StockTransfer() {
             disabled={inFlight}
           >
             <option value="">Select source</option>
-            {locations.map((loc) => (
+            {sourceLocations.map((loc) => (
               <option key={loc.id} value={loc.id}>{loc.name}</option>
             ))}
           </Select>

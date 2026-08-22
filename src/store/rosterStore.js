@@ -1,5 +1,7 @@
 import { create } from 'zustand';
 import { getMinRequired, staff, DAYS, SHIFTS, STATIONS } from '../data/rosterData';
+import { addToQueue } from '../lib/db';
+import useAppStore from './useAppStore';
 
 function slotKey(day, shift, station) {
   return `${day}-${shift}-${station}`;
@@ -12,7 +14,19 @@ const useRosterStore = create((set) => ({
    */
   assignments: {},
 
-  assignStaffToSlot: (staffId, day, shift, station) =>
+  /**
+   * Track which staff members have queued (offline) moves.
+   * Keyed by staffId → { fromDay, fromShift, fromStation, toDay, toShift, toStation, timestamp }
+   */
+  queuedMoves: {},
+
+  /**
+   * Assign a staff member to a slot.
+   * When offline, queues the action to IndexedDB and marks the staff visually.
+   */
+  assignStaffToSlot: (staffId, day, shift, station) => {
+    const isOffline = useAppStore.getState().isOffline;
+
     set((state) => {
       const key = slotKey(day, shift, station);
       const current = state.assignments[key] ?? [];
@@ -25,8 +39,30 @@ const useRosterStore = create((set) => ({
         }
       }
       updated[key] = [...current, staffId];
-      return { assignments: updated };
-    }),
+
+      // Track queued move for visual badge
+      const queuedMoves = { ...state.queuedMoves };
+      if (isOffline) {
+        queuedMoves[staffId] = {
+          toDay: day,
+          toShift: shift,
+          toStation: station,
+          timestamp: Date.now(),
+        };
+      } else {
+        delete queuedMoves[staffId];
+      }
+
+      return { assignments: updated, queuedMoves };
+    });
+
+    if (isOffline) {
+      addToQueue({
+        type: 'shift_assignment',
+        payload: { staffId, toDay: day, toShift: shift, toStation: station },
+      }).then(() => useAppStore.getState().refreshQueueCount());
+    }
+  },
 
   removeStaffFromSlot: (staffId, day, shift, station) =>
     set((state) => {
@@ -41,20 +77,59 @@ const useRosterStore = create((set) => ({
       };
     }),
 
-  moveStaffBetweenSlots: (staffId, fromDay, fromShift, fromStation, toDay, toShift, toStation) =>
+  /**
+   * Move a staff member between two slots.
+   * When offline, queues the cross-slot move for later sync.
+   */
+  moveStaffBetweenSlots: (staffId, fromDay, fromShift, fromStation, toDay, toShift, toStation) => {
+    const isOffline = useAppStore.getState().isOffline;
+
     set((state) => {
       const fromKey = slotKey(fromDay, fromShift, fromStation);
       const toKey = slotKey(toDay, toShift, toStation);
       const fromIds = state.assignments[fromKey] ?? [];
       const toIds = state.assignments[toKey] ?? [];
       if (!fromIds.includes(staffId) || toIds.includes(staffId)) return state;
+
+      const queuedMoves = { ...state.queuedMoves };
+      if (isOffline) {
+        queuedMoves[staffId] = {
+          fromDay,
+          fromShift,
+          fromStation,
+          toDay,
+          toShift,
+          toStation,
+          timestamp: Date.now(),
+        };
+      } else {
+        delete queuedMoves[staffId];
+      }
+
       return {
         assignments: {
           ...state.assignments,
           [fromKey]: fromIds.filter((id) => id !== staffId),
           [toKey]: [...toIds, staffId],
         },
+        queuedMoves,
       };
+    });
+
+    if (isOffline) {
+      addToQueue({
+        type: 'shift_assignment',
+        payload: { staffId, fromDay, fromShift, fromStation, toDay, toShift, toStation },
+      }).then(() => useAppStore.getState().refreshQueueCount());
+    }
+  },
+
+  /** Clear the queued-move badge for a specific staff member (called after sync) */
+  clearQueuedMove: (staffId) =>
+    set((state) => {
+      const queuedMoves = { ...state.queuedMoves };
+      delete queuedMoves[staffId];
+      return { queuedMoves };
     }),
 }));
 
