@@ -234,6 +234,13 @@ const AssignedName = styled.span`
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  flex: 1;
+  min-width: 0;
+  cursor: grab;
+
+  &:active {
+    cursor: grabbing;
+  }
 `;
 
 const RemoveButton = styled.button`
@@ -349,19 +356,24 @@ function DraggableAssignedCard({ member, day, shift, station }) {
   const isQueued = useRosterStore((s) => !!s.queuedMoves[member.id]);
 
   const handleRemove = (e) => {
+    e.preventDefault();
     e.stopPropagation();
     removeStaff(member.id, day, shift, station);
+  };
+
+  const stopDrag = (e) => {
+    e.stopPropagation();
   };
 
   return (
     <AssignedStaffCard
       ref={setNodeRef}
       $role={member.role}
-      {...listeners}
-      {...attributes}
       style={{ opacity: isDragging ? 0.4 : 1 }}
     >
-      <AssignedName>{member.name}</AssignedName>
+      <AssignedName {...listeners} {...attributes}>
+        {member.name}
+      </AssignedName>
       {isQueued && (
         <span style={{
           fontSize: '9px',
@@ -373,7 +385,13 @@ function DraggableAssignedCard({ member, day, shift, station }) {
           marginRight: '4px',
         }}>Q</span>
       )}
-      <RemoveButton onClick={handleRemove} title="Remove from slot">
+      <RemoveButton
+        type="button"
+        onPointerDown={stopDrag}
+        onMouseDown={stopDrag}
+        onClick={handleRemove}
+        title="Remove from slot"
+      >
         ×
       </RemoveButton>
     </AssignedStaffCard>

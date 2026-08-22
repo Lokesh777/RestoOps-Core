@@ -64,18 +64,22 @@ const useRosterStore = create((set, get) => ({
     }
   },
 
-  removeStaffFromSlot: (staffId, day, shift, station) =>
+  removeStaffFromSlot: (staffId, day, shift, station) => {
     set((state) => {
       const key = slotKey(day, shift, station);
       const current = state.assignments[key] ?? [];
       if (!current.includes(staffId)) return state;
+      const queuedMoves = { ...state.queuedMoves };
+      delete queuedMoves[staffId];
       return {
         assignments: {
           ...state.assignments,
           [key]: current.filter((id) => id !== staffId),
         },
+        queuedMoves,
       };
-    }),
+    });
+  },
 
   /**
    * Move a staff member between two slots.
