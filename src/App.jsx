@@ -1,7 +1,7 @@
-import ShiftRoster from './features/shift-roster/ShiftRoster';
+import StockTransfer from './features/stock-transfer/StockTransfer';
 
 function App() {
-  return <ShiftRoster />;
+  return <StockTransfer />;
 }
 
 export default App;
