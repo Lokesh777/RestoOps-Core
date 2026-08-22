@@ -27,6 +27,10 @@ const Container = styled.div`
   max-width: 960px;
   margin: 0 auto;
   padding: ${({ theme }) => theme.spacing.lg};
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
+    padding: ${({ theme }) => theme.spacing.md};
+  }
 `;
 
 const Title = styled.h1`
@@ -34,6 +38,11 @@ const Title = styled.h1`
   color: ${({ theme }) => theme.colors.textPrimary};
   font-weight: 600;
   margin-bottom: ${({ theme }) => theme.spacing.lg};
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
+    font-size: ${({ theme }) => theme.fontSizes.lg};
+    margin-bottom: ${({ theme }) => theme.spacing.md};
+  }
 `;
 
 const SectionTitle = styled.h2`
@@ -53,6 +62,11 @@ const Form = styled.form`
   border-radius: ${({ theme }) => theme.borderRadius.md};
   padding: ${({ theme }) => theme.spacing.md};
   box-shadow: ${({ theme }) => theme.shadows.sm};
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
+    flex-direction: column;
+    align-items: stretch;
+  }
 `;
 
 const Field = styled.div`
@@ -76,6 +90,11 @@ const Select = styled.select`
   color: ${({ theme }) => theme.colors.textPrimary};
   min-width: 150px;
 
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
+    min-width: 0;
+    width: 100%;
+  }
+
   &:disabled {
     opacity: 0.5;
   }
@@ -88,6 +107,10 @@ const Input = styled.input`
   font-size: ${({ theme }) => theme.fontSizes.base};
   color: ${({ theme }) => theme.colors.textPrimary};
   width: 100px;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
+    width: 100%;
+  }
 
   &:disabled {
     opacity: 0.5;
@@ -115,14 +138,19 @@ const ValidationError = styled.span`
 
 /* ─── Stock Table ─── */
 
+const StockTableWrapper = styled.div`
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid ${({ theme }) => theme.colors.border};
+  border-radius: ${({ theme }) => theme.borderRadius.md};
+  box-shadow: ${({ theme }) => theme.shadows.sm};
+`;
+
 const StockTable = styled.table`
   width: 100%;
   border-collapse: collapse;
   background: ${({ theme }) => theme.colors.surface};
-  border: 1px solid ${({ theme }) => theme.colors.border};
-  border-radius: ${({ theme }) => theme.borderRadius.md};
-  overflow: hidden;
-  box-shadow: ${({ theme }) => theme.shadows.sm};
+  min-width: 480px;
 `;
 
 const Th = styled.th`
@@ -173,6 +201,12 @@ const LedgerEntry = styled.div`
   border-radius: ${({ theme }) => theme.borderRadius.sm};
   font-size: ${({ theme }) => theme.fontSizes.sm};
   box-shadow: ${({ theme }) => theme.shadows.sm};
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: ${({ theme }) => theme.spacing.xs};
+  }
 `;
 
 const StatusBadge = styled.span`
@@ -363,27 +397,29 @@ export default function StockTransfer() {
       </Form>
 
       <SectionTitle>Live Stock Levels</SectionTitle>
-      <StockTable>
-        <thead>
-          <tr>
-            <Th>Item</Th>
-            {locations.map((loc) => (
-              <Th key={loc.id}>{loc.name}</Th>
+      <StockTableWrapper>
+        <StockTable>
+          <thead>
+            <tr>
+              <Th>Item</Th>
+              {locations.map((loc) => (
+                <Th key={loc.id}>{loc.name}</Th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rawMaterials.map((rm) => (
+              <Tr key={rm.id}>
+                <Td>{rm.name} ({rm.unit})</Td>
+                {locations.map((loc) => {
+                  const qty = stockByLocation[loc.id]?.[rm.id] ?? 0;
+                  return <Td key={loc.id}>{qty}</Td>;
+                })}
+              </Tr>
             ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rawMaterials.map((rm) => (
-            <Tr key={rm.id}>
-              <Td>{rm.name} ({rm.unit})</Td>
-              {locations.map((loc) => {
-                const qty = stockByLocation[loc.id]?.[rm.id] ?? 0;
-                return <Td key={loc.id}>{qty}</Td>;
-              })}
-            </Tr>
-          ))}
-        </tbody>
-      </StockTable>
+          </tbody>
+        </StockTable>
+      </StockTableWrapper>
 
       <SectionTitle>Transfer Ledger</SectionTitle>
       <LedgerList>

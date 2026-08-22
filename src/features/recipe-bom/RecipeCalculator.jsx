@@ -9,13 +9,22 @@ const Container = styled.div`
   max-width: 800px;
   margin: 0 auto;
   padding: ${({ theme }) => theme.spacing.lg};
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
+    padding: ${({ theme }) => theme.spacing.sm};
+  }
 `;
 
-const Header = styled.h1`
+const Title = styled.h1`
   font-size: ${({ theme }) => theme.fontSizes.xl};
   color: ${({ theme }) => theme.colors.textPrimary};
   margin-bottom: ${({ theme }) => theme.spacing.md};
   font-weight: 600;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
+    font-size: ${({ theme }) => theme.fontSizes.lg};
+    margin-bottom: ${({ theme }) => theme.spacing.sm};
+  }
 `;
 
 const Controls = styled.div`
@@ -23,12 +32,22 @@ const Controls = styled.div`
   gap: ${({ theme }) => theme.spacing.md};
   margin-bottom: ${({ theme }) => theme.spacing.lg};
   align-items: end;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
+    flex-direction: column;
+    gap: ${({ theme }) => theme.spacing.sm};
+  }
 `;
 
 const Field = styled.div`
   display: flex;
   flex-direction: column;
   gap: ${({ theme }) => theme.spacing.xs};
+  flex: 1;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
+    width: 100%;
+  }
 `;
 
 const Label = styled.label`
@@ -44,7 +63,10 @@ const Select = styled.select`
   background: ${({ theme }) => theme.colors.surface};
   font-size: ${({ theme }) => theme.fontSizes.base};
   color: ${({ theme }) => theme.colors.textPrimary};
-  min-width: 220px;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
+    width: 100%;
+  }
 
   &:focus {
     outline: 2px solid ${({ theme }) => theme.colors.primary};
@@ -58,7 +80,11 @@ const NumberInput = styled.input`
   border-radius: ${({ theme }) => theme.borderRadius.sm};
   font-size: ${({ theme }) => theme.fontSizes.base};
   color: ${({ theme }) => theme.colors.textPrimary};
-  width: 120px;
+  width: 140px;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
+    width: 100%;
+  }
 
   &:focus {
     outline: 2px solid ${({ theme }) => theme.colors.primary};
@@ -80,6 +106,10 @@ const SummaryRow = styled.div`
   justify-content: space-between;
   align-items: center;
   padding: ${({ theme }) => theme.spacing.xs} 0;
+
+  & + & {
+    border-top: 1px solid ${({ theme }) => theme.colors.border};
+  }
 `;
 
 const SummaryLabel = styled.span`
@@ -90,7 +120,10 @@ const SummaryLabel = styled.span`
 const SummaryValue = styled.span`
   font-size: ${({ theme }) => theme.fontSizes.lg};
   font-weight: 600;
-  color: ${({ $color }) => $color};
+  color: ${({ $level, theme }) =>
+    $level === 'good' ? theme.colors.success :
+    $level === 'warning' ? theme.colors.warning :
+    theme.colors.error};
 `;
 
 const TreeContainer = styled.div`
@@ -99,10 +132,16 @@ const TreeContainer = styled.div`
   border-radius: ${({ theme }) => theme.borderRadius.md};
   padding: ${({ theme }) => theme.spacing.md};
   box-shadow: ${({ theme }) => theme.shadows.sm};
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 `;
 
 const TreeNode = styled.div`
   padding-left: ${({ $depth }) => $depth * 24}px;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
+    padding-left: ${({ $depth }) => $depth * 16}px;
+  }
 `;
 
 const TreeNodeRow = styled.div`
@@ -112,12 +151,9 @@ const TreeNodeRow = styled.div`
   padding: ${({ theme }) => theme.spacing.xs} ${({ theme }) => theme.spacing.sm};
   border-radius: ${({ theme }) => theme.borderRadius.sm};
   background: ${({ $depth, theme }) =>
-    $depth === 0
-      ? theme.colors.neutral[100]
-      : $depth === 1
-        ? 'transparent'
-        : 'transparent'};
+    $depth === 0 ? theme.colors.neutral[100] : 'transparent'};
   margin-bottom: 2px;
+  gap: ${({ theme }) => theme.spacing.sm};
 
   &:hover {
     background: ${({ theme }) => theme.colors.neutral[50]};
@@ -133,6 +169,7 @@ const NodeName = styled.span`
   display: flex;
   align-items: center;
   gap: ${({ theme }) => theme.spacing.xs};
+  min-width: 0;
 `;
 
 const NodeBadge = styled.span`
@@ -144,12 +181,14 @@ const NodeBadge = styled.span`
   padding: 1px 6px;
   border-radius: ${({ theme }) => theme.borderRadius.sm};
   font-weight: 500;
+  flex-shrink: 0;
 `;
 
 const NodeValues = styled.span`
   font-size: ${({ theme }) => theme.fontSizes.sm};
   color: ${({ theme }) => theme.colors.textSecondary};
   white-space: nowrap;
+  flex-shrink: 0;
 `;
 
 const ErrorBanner = styled.div`
@@ -205,13 +244,16 @@ BOMTreeNode.propTypes = {
   },
 };
 
+/* ─── Helpers ─── */
+
+function getCostLevel(pct) {
+  if (pct < 30) return 'good';
+  if (pct <= 40) return 'warning';
+  return 'error';
+}
+
 /* ─── Main Component ─── */
 
-/**
- * RecipeCalculator — Select a menu item, adjust batch size, and view
- * the fully exploded BOM tree with per-ingredient costs and a
- * food-cost-percentage summary.
- */
 export default function RecipeCalculator() {
   const [selectedId, setSelectedId] = useState(menuItems[0]?.id ?? '');
   const [batchSize, setBatchSize] = useState(menuItems[0]?.baseBatchSize ?? 1);
@@ -237,15 +279,9 @@ export default function RecipeCalculator() {
     if (item) setBatchSize(item.baseBatchSize);
   };
 
-  const getCostColor = (pct) => {
-    if (pct < 30) return ({ theme }) => theme.colors.success;
-    if (pct <= 40) return ({ theme }) => theme.colors.warning;
-    return ({ theme }) => theme.colors.error;
-  };
-
   return (
     <Container>
-      <Header>Recipe BOM Calculator</Header>
+      <Title>Recipe BOM Calculator</Title>
 
       <Controls>
         <Field>
@@ -285,7 +321,7 @@ export default function RecipeCalculator() {
             </SummaryRow>
             <SummaryRow>
               <SummaryLabel>Food Cost %</SummaryLabel>
-              <SummaryValue $color={getCostColor(result.foodCostPercentage)}>
+              <SummaryValue $level={getCostLevel(result.foodCostPercentage)}>
                 {result.foodCostPercentage.toFixed(1)}%
               </SummaryValue>
             </SummaryRow>

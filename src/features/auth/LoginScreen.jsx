@@ -51,6 +51,11 @@ const LoginCard = styled.div`
   text-align: center;
   max-width: 420px;
   width: 100%;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
+    margin: ${({ theme }) => theme.spacing.md};
+    padding: ${({ theme }) => theme.spacing.md};
+  }
 `;
 
 const Heading = styled.h1`

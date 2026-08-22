@@ -28,6 +28,12 @@ const Panel = styled.div`
   animation: ${({ $closing }) => ($closing
     ? css`${slideDown} 300ms ease forwards`
     : css`${slideUp} 200ms ease`)};
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
+    bottom: ${({ theme }) => theme.spacing.sm};
+    right: ${({ theme }) => theme.spacing.sm};
+    left: ${({ theme }) => theme.spacing.sm};
+  }
 `;
 
 const Badge = styled.div`
@@ -43,6 +49,12 @@ const Badge = styled.div`
   font-weight: 500;
   box-shadow: ${({ theme }) => theme.shadows.md};
   min-width: 200px;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
+    min-width: 0;
+    font-size: ${({ theme }) => theme.fontSizes.xs};
+    padding: ${({ theme }) => theme.spacing.xs} ${({ theme }) => theme.spacing.sm};
+  }
 `;
 
 const SpinnerIcon = styled.span`
@@ -76,6 +88,13 @@ const Toast = styled.div`
   font-weight: 500;
   box-shadow: ${({ theme }) => theme.shadows.md};
   animation: ${slideUp} 200ms ease;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
+    bottom: ${({ theme }) => theme.spacing.lg};
+    right: ${({ theme }) => theme.spacing.sm};
+    left: ${({ theme }) => theme.spacing.sm};
+    font-size: ${({ theme }) => theme.fontSizes.xs};
+  }
 `;
 
 const _RetryButton = styled.button`

@@ -27,6 +27,8 @@ const Sidebar = styled.aside`
   box-shadow: ${({ theme }) => theme.shadows.sm};
   display: flex;
   flex-direction: column;
+  max-height: 60vh;
+  overflow-y: auto;
 `;
 
 const SidebarTitle = styled.h3`
@@ -74,6 +76,13 @@ const StaffRole = styled.span`
     $role === 'kitchen' ? theme.colors.info : theme.colors.success};
   text-transform: uppercase;
   letter-spacing: 0.5px;
+`;
+
+const PoolLabel = styled.span`
+  font-size: ${({ theme }) => theme.fontSizes.xs};
+  color: ${({ theme }) => theme.colors.textMuted};
+  margin-top: auto;
+  text-align: center;
 `;
 
 const MainContent = styled.div`
@@ -247,13 +256,6 @@ const RemoveButton = styled.button`
     background: ${({ theme }) => theme.colors.error};
     color: #ffffff;
   }
-`;
-
-const PoolLabel = styled.span`
-  font-size: ${({ theme }) => theme.fontSizes.xs};
-  color: ${({ theme }) => theme.colors.textMuted};
-  margin-top: auto;
-  text-align: center;
 `;
 
 /* ─── Draggable Staff Card ─── */

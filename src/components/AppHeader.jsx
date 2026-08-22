@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import styled from 'styled-components';
 import useAppStore from '../store/useAppStore';
 
@@ -14,17 +15,46 @@ const Header = styled.header`
   position: sticky;
   top: 0;
   z-index: 100;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
+    padding: ${({ theme }) => theme.spacing.sm};
+    flex-wrap: wrap;
+    gap: ${({ theme }) => theme.spacing.xs};
+  }
+`;
+
+const HeaderTop = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+
+  @media (min-width: ${({ theme }) => theme.breakpoints.mobile}) {
+    display: contents;
+  }
 `;
 
 const AppTitle = styled.h1`
   font-size: ${({ theme }) => theme.fontSizes.lg};
   font-weight: 600;
   letter-spacing: 0.5px;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
+    font-size: ${({ theme }) => theme.fontSizes.base};
+  }
 `;
 
 const Nav = styled.nav`
   display: flex;
   gap: ${({ theme }) => theme.spacing.xs};
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
+    display: ${({ $open }) => ($open ? 'flex' : 'none')};
+    flex-direction: column;
+    width: 100%;
+    padding-top: ${({ theme }) => theme.spacing.xs};
+    border-top: 1px solid ${({ theme }) => theme.colors.neutral[700]};
+  }
 `;
 
 const NavTab = styled.button`
@@ -40,6 +70,16 @@ const NavTab = styled.button`
   font-weight: 500;
   cursor: pointer;
   transition: all 120ms;
+  text-align: left;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
+    padding: ${({ theme }) => theme.spacing.sm} ${({ theme }) => theme.spacing.md};
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
+    border-top: none;
+    border-bottom: 1px solid ${({ theme }) => theme.colors.neutral[700]};
+  }
 
   &:hover {
     background: ${({ $active, theme }) =>
@@ -53,6 +93,26 @@ const RightGroup = styled.div`
   display: flex;
   align-items: center;
   gap: ${({ theme }) => theme.spacing.md};
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
+    gap: ${({ theme }) => theme.spacing.sm};
+  }
+`;
+
+const HamburgerBtn = styled.button`
+  display: none;
+  background: none;
+  border: 1px solid ${({ theme }) => theme.colors.neutral[600]};
+  border-radius: ${({ theme }) => theme.borderRadius.sm};
+  color: ${({ theme }) => theme.colors.neutral[300]};
+  padding: 6px 10px;
+  font-size: 18px;
+  cursor: pointer;
+  line-height: 1;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
+    display: block;
+  }
 `;
 
 const QueueBadge = styled.span`
@@ -68,6 +128,11 @@ const ToggleLabel = styled.label`
   color: ${({ theme }) => theme.colors.neutral[400]};
   cursor: pointer;
   user-select: none;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
+    font-size: ${({ theme }) => theme.fontSizes.xs};
+    gap: ${({ theme }) => theme.spacing.xs};
+  }
 `;
 
 const ToggleTrack = styled.div`
@@ -78,6 +143,12 @@ const ToggleTrack = styled.div`
     $on ? theme.colors.warning : theme.colors.neutral[600]};
   position: relative;
   transition: background 200ms;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
+    width: 30px;
+    height: 16px;
+    border-radius: 8px;
+  }
 `;
 
 const ToggleKnob = styled.div`
@@ -89,11 +160,23 @@ const ToggleKnob = styled.div`
   top: 2px;
   left: ${({ $on }) => ($on ? '18px' : '2px')};
   transition: left 200ms;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
+    width: 12px;
+    height: 12px;
+    top: 2px;
+    left: ${({ $on }) => ($on ? '16px' : '2px')};
+  }
 `;
 
 const UserInfo = styled.span`
   font-size: ${({ theme }) => theme.fontSizes.sm};
   color: ${({ theme }) => theme.colors.neutral[300]};
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
+    font-size: ${({ theme }) => theme.fontSizes.xs};
+    display: ${({ $hide }) => ($hide ? 'none' : 'inline')};
+  }
 `;
 
 const LogoutBtn = styled.button`
@@ -121,6 +204,7 @@ const ALL_MODULES = [
 ];
 
 export default function AppHeader() {
+  const [menuOpen, setMenuOpen] = useState(false);
   const isOffline = useAppStore((s) => s.isOffline);
   const toggleOffline = useAppStore((s) => s.toggleOffline);
   const activeModule = useAppStore((s) => s.activeModule);
@@ -133,39 +217,46 @@ export default function AppHeader() {
     (m) => !m.minRole || currentUser?.role === m.minRole
   );
 
+  const handleNav = (id) => {
+    setActiveModule(id);
+    setMenuOpen(false);
+  };
+
   return (
     <Header>
-      <AppTitle>RestoOps Core</AppTitle>
+      <HeaderTop>
+        <AppTitle>RestoOps Core</AppTitle>
+        <RightGroup>
+          {queuedCount > 0 && <QueueBadge>{queuedCount} queued</QueueBadge>}
+          <ToggleLabel onClick={toggleOffline}>
+            <ToggleTrack $on={isOffline}>
+              <ToggleKnob $on={isOffline} />
+            </ToggleTrack>
+            {isOffline ? 'Offline' : 'Online'}
+          </ToggleLabel>
+          {currentUser && (
+            <>
+              <UserInfo $hide>{currentUser.name} ({currentUser.role})</UserInfo>
+              <LogoutBtn onClick={logout}>Logout</LogoutBtn>
+            </>
+          )}
+          <HamburgerBtn onClick={() => setMenuOpen((o) => !o)}>
+            {menuOpen ? '\u2715' : '\u2630'}
+          </HamburgerBtn>
+        </RightGroup>
+      </HeaderTop>
 
-      <Nav>
+      <Nav $open={menuOpen}>
         {modules.map((mod) => (
           <NavTab
             key={mod.id}
             $active={activeModule === mod.id}
-            onClick={() => setActiveModule(mod.id)}
+            onClick={() => handleNav(mod.id)}
           >
             {mod.label}
           </NavTab>
         ))}
       </Nav>
-
-      <RightGroup>
-        {queuedCount > 0 && (
-          <QueueBadge>{queuedCount} queued</QueueBadge>
-        )}
-        <ToggleLabel onClick={toggleOffline}>
-          <ToggleTrack $on={isOffline}>
-            <ToggleKnob $on={isOffline} />
-          </ToggleTrack>
-          {isOffline ? 'Offline' : 'Online'}
-        </ToggleLabel>
-        {currentUser && (
-          <>
-            <UserInfo>{currentUser.name} ({currentUser.role})</UserInfo>
-            <LogoutBtn onClick={logout}>Logout</LogoutBtn>
-          </>
-        )}
-      </RightGroup>
     </Header>
   );
 }

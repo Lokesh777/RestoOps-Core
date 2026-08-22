@@ -72,6 +72,12 @@ const theme = {
     sm: '0 1px 2px rgba(0, 0, 0, 0.06)',
     md: '0 2px 4px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04)',
   },
+
+  /** Responsive breakpoints for use in media queries */
+  breakpoints: {
+    mobile: '640px',
+    tablet: '1024px',
+  },
 };
 
 export default theme;
